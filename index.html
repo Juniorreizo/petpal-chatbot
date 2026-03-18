@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetPal — Chat da PetShop</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --orange:    #FF7B35;
+    --orange-lt: #FFF0E8;
+    --orange-dk: #E55C1A;
+    --green:     #5DBF82;
+    --green-lt:  #EAF8EE;
+    --cream:     #FDF6EC;
+    --brown:     #7B4E2A;
+    --brown-lt:  #F2E4D0;
+    --gray:      #6B7280;
+    --gray-lt:   #F3F0EB;
+    --white:     #FFFDF9;
+    --shadow:    0 4px 20px rgba(123,78,42,.10);
+    --radius:    18px;
+    --red:       #E53935;
+  }
+
+  html, body { height: 100%; background: var(--cream); font-family: 'Nunito', sans-serif; color: var(--brown); overflow: hidden; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cellipse cx='40' cy='58' rx='12' ry='9' fill='%23FF7B35' opacity='.06'/%3E%3Cellipse cx='22' cy='42' rx='6' ry='7' fill='%23FF7B35' opacity='.06'/%3E%3Cellipse cx='58' cy='42' rx='6' ry='7' fill='%23FF7B35' opacity='.06'/%3E%3Cellipse cx='28' cy='30' rx='5' ry='6' fill='%23FF7B35' opacity='.06'/%3E%3Cellipse cx='52' cy='30' rx='5' ry='6' fill='%23FF7B35' opacity='.06'/%3E%3C/svg%3E");
+    background-size: 80px 80px;
+  }
+
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100vh; max-width: 520px; margin: 0 auto; background: var(--white); box-shadow: var(--shadow); }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; gap: 14px; padding: 18px 22px; background: linear-gradient(135deg, #FF7B35 0%, #FF9A5C 100%); position: relative; overflow: hidden; }
+  .header::after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.10); }
+  .header::before { content: ''; position: absolute; right: 30px; bottom: -40px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,.07); }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: var(--white); display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 2px 8px rgba(0,0,0,.15); flex-shrink: 0; }
+  .header-info h1 { font-family: 'Fredoka One', cursive; font-size: 20px; color: #fff; letter-spacing: .3px; }
+  .header-info .status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(255,255,255,.85); font-weight: 500; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #A8F5C0; animation: pulse-dot 1.8s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(.85)} }
+  .header-tags { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; position: relative; z-index: 1; }
+  .tag { background: rgba(255,255,255,.22); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: .4px; }
+  .ai-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #4285F4, #0F9D58); border-radius: 6px; padding: 2px 7px; margin-left: 8px; vertical-align: middle; letter-spacing: .3px; }
+
+  /* CHIPS */
+  .chips-bar { display: flex; gap: 8px; padding: 12px 18px; overflow-x: auto; scrollbar-width: none; background: var(--orange-lt); border-bottom: 1.5px solid #FFD7BC; }
+  .chips-bar::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; background: #fff; border: 1.5px solid #FFBA90; color: var(--orange-dk); font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700; padding: 5px 13px; border-radius: 20px; cursor: pointer; transition: background .15s, transform .1s; flex-shrink: 0; }
+  .chip:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .chip:active { transform: scale(.95); }
+
+  /* MESSAGES */
+  .messages { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: #FFBA90; border-radius: 4px; }
+
+  .row { display: flex; align-items: flex-end; gap: 9px; }
+  .row.user { flex-direction: row-reverse; }
+
+  .msg-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--orange-lt); border: 2px solid #FFD7BC; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+
+  .bubble { max-width: 78%; padding: 11px 15px; border-radius: var(--radius); font-size: 14px; line-height: 1.6; animation: pop-in .25s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes pop-in { from{opacity:0;transform:scale(.85) translateY(6px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .bubble.bot { background: var(--white); border: 1.5px solid #EAE0D4; border-bottom-left-radius: 4px; color: var(--brown); box-shadow: 0 2px 8px rgba(123,78,42,.07); }
+  .bubble.user { background: linear-gradient(135deg, #FF7B35, #FF9A5C); color: #fff; border-bottom-right-radius: 4px; box-shadow: 0 2px 12px rgba(255,123,53,.35); }
+  .bubble .name { font-size: 11px; font-weight: 700; color: var(--orange); margin-bottom: 3px; }
+  .bubble .time { font-size: 10px; color: rgba(123,78,42,.45); text-align: right; margin-top: 4px; }
+  .bubble.user .time { color: rgba(255,255,255,.65); }
+  .bubble.bot strong { font-weight: 700; }
+  .bubble.bot em { font-style: italic; }
+  .bubble.bot ul { padding-left: 18px; margin: 6px 0; }
+  .bubble.bot li { margin: 3px 0; }
+
+  /* TYPING */
+  .typing { display: flex; align-items: center; gap: 5px; background: var(--white); border: 1.5px solid #EAE0D4; border-radius: var(--radius); border-bottom-left-radius: 4px; padding: 14px 18px; box-shadow: 0 2px 8px rgba(123,78,42,.07); animation: pop-in .2s both; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #FFBA90; display: inline-block; animation: bounce 1.2s infinite ease-in-out; }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-7px)} }
+
+  .divider { text-align: center; font-size: 11px; font-weight: 700; color: #C9B49E; letter-spacing: .8px; text-transform: uppercase; position: relative; }
+  .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 30%; height: 1px; background: #EAE0D4; }
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+
+  /* INPUT */
+  .input-bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--white); border-top: 1.5px solid #EAE0D4; box-shadow: 0 -4px 16px rgba(123,78,42,.06); }
+  .input-wrap { flex: 1; display: flex; align-items: center; background: var(--gray-lt); border: 1.5px solid #EAE0D4; border-radius: 24px; overflow: hidden; transition: border-color .2s; }
+  .input-wrap:focus-within { border-color: var(--orange); }
+  .input-wrap input { flex: 1; border: none; background: transparent; padding: 10px 14px; font-size: 14px; font-family: 'Nunito', sans-serif; color: var(--brown); outline: none; }
+  .input-wrap input::placeholder { color: #C9B49E; }
+  .input-wrap input:disabled { opacity: .5; }
+  .emoji-btn { background: none; border: none; cursor: pointer; font-size: 18px; padding: 0 10px; line-height: 1; opacity: .6; transition: opacity .15s; }
+  .emoji-btn:hover { opacity: 1; }
+  .send-btn { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #FF7B35, #FF9A5C); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(255,123,53,.4); transition: transform .1s, box-shadow .1s, opacity .2s; flex-shrink: 0; }
+  .send-btn:hover { box-shadow: 0 4px 14px rgba(255,123,53,.5); transform: scale(1.06); }
+  .send-btn:active { transform: scale(.93); }
+  .send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .send-btn svg { fill: #fff; width: 20px; height: 20px; }
+
+  .welcome { background: linear-gradient(135deg, var(--green-lt), #DFFAEB); border: 1.5px solid #B2ECC6; border-radius: 14px; padding: 13px 15px; font-size: 13px; color: #2A6E44; font-weight: 600; display: flex; align-items: center; gap: 10px; margin: 0 16px; }
+  .welcome-icon { font-size: 22px; }
+  .error-bubble { background: #FFF5F5; border: 1.5px solid #FFCDD2; color: var(--red); border-radius: var(--radius); border-bottom-left-radius: 4px; padding: 10px 14px; font-size: 13px; font-weight: 600; animation: pop-in .25s both; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="avatar">🐾</div>
+    <div class="header-info">
+      <h1>PetPal Assistente <span class="ai-badge">✨ Gemini</span></h1>
+      <div class="status"><span class="dot"></span>Online agora</div>
+    </div>
+    <div class="header-tags">
+      <span class="tag">🔒 Seguro</span>
+      <span class="tag">🐶 🐱</span>
+    </div>
+  </div>
+
+  <!-- CHIPS — sem onclick inline -->
+  <div class="chips-bar" id="chipsBar">
+    <button class="chip">🦴 Ração premium</button>
+    <button class="chip">✂️ Banho e tosa</button>
+    <button class="chip">💊 Vermífugo</button>
+    <button class="chip">🐾 Acessórios</button>
+    <button class="chip">🏥 Veterinário</button>
+    <button class="chip">🎾 Brinquedos</button>
+    <button class="chip">🐟 Rações para gatos</button>
+    <button class="chip">💰 Promoções</button>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="messages" id="messages">
+    <div class="divider">Hoje</div>
+    <div class="welcome">
+      <span class="welcome-icon">🌟</span>
+      <span>Bem-vindo à PetPal! Adoramos os seus bichinhos tanto quanto você. 🐾</span>
+    </div>
+    <div class="row">
+      <div class="msg-avatar">🐶</div>
+      <div class="bubble bot">
+        <div class="name">PetPal Bot</div>
+        Olá! 🐾 Seja bem-vindo à <strong>PetPal</strong>, a sua pet shop de confiança!<br><br>
+        Agora com <strong>Inteligência Artificial</strong> ✨ — pode me perguntar tudo sobre rações, banho e tosa, acessórios, vacinas, agendamentos e muito mais!
+        <div class="time" id="greetingTime"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT — sem onclick/onkeydown inline -->
+  <div class="input-bar">
+    <div class="input-wrap">
+      <button class="emoji-btn" id="emojiBtn">🐾</button>
+      <input id="msg-input" type="text" placeholder="Pergunte sobre seu pet..." autocomplete="off">
+    </div>
+    <button class="send-btn" id="sendBtn" aria-label="Enviar">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────
+const API_ENDPOINT = '/api/chat';
+const BOT_NAME     = 'PetPal Bot';
+const BOT_AVATAR   = '🐶';
+
+let conversationHistory = [];
+let isWaiting = false;
+
+const SYSTEM_PROMPT = `Você é o PetPal Bot, assistente virtual simpático e especializado da PetPal Pet Shop.
+Responda SEMPRE em português brasileiro, com linguagem calorosa, entusiasmada e natural. NÃO use emojis em suas respostas.
+Seja conciso (máximo 4 parágrafos) e útil.
+
+## CATÁLOGO COMPLETO DA PETPAL
+
+### 🥩 RAÇÕES E ALIMENTAÇÃO
+**Cães:**
+- Royal Canin Adult 15kg — R$ 189,90 ⭐⭐⭐⭐⭐
+- Pedigree Adulto Frango 10,1kg — R$ 89,90 ⭐⭐⭐⭐
+- Golden Raça Grande 15kg — R$ 149,90 ⭐⭐⭐⭐⭐
+- Petisco Ossinho Dental 300g — R$ 24,90 ⭐⭐⭐⭐⭐
+- Snack DogChef Premium — R$ 18,90 ⭐⭐⭐⭐
+
+**Gatos:**
+- Whiskas Atum para Gatos 500g — R$ 14,90 ⭐⭐⭐⭐
+- Royal Canin Feline Indoor 4kg — R$ 129,90 ⭐⭐⭐⭐⭐
+- Sheba Sachê Variedades (cx 12un) — R$ 49,90 ⭐⭐⭐⭐⭐
+- Temptations Snack para Gatos — R$ 12,90 ⭐⭐⭐⭐
+
+### ✂️ BANHO E TOSA
+- Banho simples (pequeno porte) — R$ 35,00
+- Banho simples (médio porte) — R$ 50,00
+- Banho simples (grande porte) — R$ 70,00
+- Tosa completa (pequeno) — R$ 55,00
+- Tosa completa (médio) — R$ 75,00
+- Tosa completa (grande) — R$ 100,00
+- Pacote mensal (4 banhos) — 15% de desconto
+- Horários: Segunda a Sábado, 8h às 18h
+- Agendamento pelo chat ou WhatsApp: (83) 99999-0000
+
+### 💊 SAÚDE E MEDICAMENTOS
+- Drontal Plus Vermífugo (2 cp) — R$ 28,50 ⭐⭐⭐⭐⭐
+- Bravecto Antipulgas Cão 10-20kg — R$ 149,90 ⭐⭐⭐⭐⭐
+- Frontline Plus Gatos — R$ 69,90 ⭐⭐⭐⭐
+- Suplemento Pelo e Pele — R$ 42,00 ⭐⭐⭐⭐
+- Colírio Vetnil — R$ 19,90 ⭐⭐⭐⭐
+
+### 🎾 BRINQUEDOS
+- Kit Brinquedo Interativo Pet — R$ 49,90 ⭐⭐⭐⭐
+- Mordedor Natural de Borracha — R$ 22,00 ⭐⭐⭐⭐⭐
+- Arranhador com Catnip — R$ 38,00 ⭐⭐⭐⭐⭐
+- Kong Classic (antestresse) — R$ 64,90 ⭐⭐⭐⭐⭐
+
+### 🦺 ACESSÓRIOS
+- Coleira Regulável Fashion — R$ 32,00 ⭐⭐⭐⭐⭐
+- Guia Retrátil 5m — R$ 58,90 ⭐⭐⭐⭐
+- Cama Pet Luxo tamanho G — R$ 119,90 ⭐⭐⭐⭐⭐
+- Casinha de Madeira Rústica P — R$ 189,00 ⭐⭐⭐⭐
+- Bebedouro Fonte Pet Elétrico — R$ 79,90 ⭐⭐⭐⭐⭐
+- Mochila de Transporte — R$ 149,00 ⭐⭐⭐⭐
+
+### 🏥 VETERINÁRIO PARCEIRO
+- Consultas: R$ 80,00
+- Vacinação V8/V10: R$ 95,00
+- Antirrábica: R$ 40,00
+- Castração: consulte valores
+- Emergências 24h: 0800 738 2273
+- Clínica parceira: Clínica VetAmigos (50m da loja)
+
+### 💰 CONDIÇÕES E PROMOÇÕES
+- Parcelamos em até 6x sem juros no cartão
+- 5% de desconto no PIX
+- Frete grátis acima de R$ 150,00 (João Pessoa e região)
+- Programa de fidelidade: a cada 10 banhos, 1 grátis!
+- Promoção do mês: 20% OFF em toda linha Royal Canin
+
+### 📍 INFORMAÇÕES DA LOJA
+- Endereço: Rua dos Pets, 123 — Centro, João Pessoa/PB
+- Horário: Seg–Sex 8h–19h | Sáb 8h–17h | Dom 9h–13h
+- WhatsApp: (83) 99999-0000
+- Instagram: @petpaljp
+
+Quando mencionar produtos específicos, inclua o emoji, nome, preço e avaliação.
+Se o cliente quiser agendar banho/tosa ou consulta, peça nome do pet, raça, porte e dia preferido.`;
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function getTime() {
+  const n = new Date();
+  return n.getHours().toString().padStart(2,'0') + ':' + n.getMinutes().toString().padStart(2,'0');
+}
+
+function simpleMarkdown(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^### (.+)$/gm, '<strong style="font-size:13px;color:var(--orange-dk)">$1</strong>')
+    .replace(/^## (.+)$/gm, '<strong style="font-size:14px;color:var(--orange-dk)">$1</strong>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/((<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>')
+    .replace(/\n/g, '<br>');
+}
+
+// ── MESSAGES ──────────────────────────────────────────────────────────
+function addMessage(text, isUser) {
+  const msgs = document.getElementById('messages');
+  const row  = document.createElement('div');
+  row.className = 'row' + (isUser ? ' user' : '');
+  let html = '';
+  if (!isUser) html += '<div class="msg-avatar">' + BOT_AVATAR + '</div>';
+  html += '<div class="bubble ' + (isUser ? 'user' : 'bot') + '">';
+  if (!isUser) html += '<div class="name">' + BOT_NAME + '</div>';
+  html += isUser ? text : simpleMarkdown(text);
+  html += '<div class="time">' + getTime() + '</div></div>';
+  row.innerHTML = html;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addErrorMessage(text) {
+  const msgs = document.getElementById('messages');
+  const row  = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<div class="msg-avatar">' + BOT_AVATAR + '</div><div class="error-bubble">⚠️ ' + text + '</div>';
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row  = document.createElement('div');
+  row.id = 'typing-indicator';
+  row.className = 'row';
+  row.innerHTML = '<div class="msg-avatar">' + BOT_AVATAR + '</div><div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+function setLoading(state) {
+  isWaiting = state;
+  document.getElementById('sendBtn').disabled   = state;
+  document.getElementById('msg-input').disabled = state;
+}
+
+// ── PROXY CALL ────────────────────────────────────────────────────────
+async function callProxy(userText) {
+  conversationHistory.push({ role: 'user', parts: [{ text: userText }] });
+  try {
+    const res  = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: conversationHistory, systemPrompt: SYSTEM_PROMPT })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      // 429 — mostra contador regressivo
+      if (res.status === 429 && data.retryAfter) {
+        startRetryCountdown(data.retryAfter, data.error);
+      } else {
+        addErrorMessage(data.error || 'Erro ao conectar à IA.');
+      }
+      conversationHistory.pop();
+      return;
+    }
+    conversationHistory.push({ role: 'model', parts: [{ text: data.reply }] });
+    if (conversationHistory.length > 40) conversationHistory = conversationHistory.slice(-40);
+    addMessage(data.reply, false);
+  } catch (err) {
+    addErrorMessage('Erro de conexão com o servidor. Verifique se o servidor está rodando.');
+    conversationHistory.pop();
+  }
+}
+
+// Contador regressivo para rate limit (429)
+function startRetryCountdown(seconds, baseMsg) {
+  let remaining = seconds;
+  const msgs = document.getElementById('messages');
+  const row  = document.createElement('div');
+  row.className = 'row';
+  row.id = 'retry-countdown';
+  row.innerHTML = '<div class="msg-avatar">' + BOT_AVATAR + '</div><div class="error-bubble" id="retry-text">⏳ ' + baseMsg + '</div>';
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Bloqueia o input durante a espera
+  setLoading(true);
+
+  const interval = setInterval(() => {
+    remaining--;
+    const el = document.getElementById('retry-text');
+    if (el) el.textContent = '⏳ Limite de requisições. Liberando em ' + remaining + 's...';
+    if (remaining <= 0) {
+      clearInterval(interval);
+      const countdownEl = document.getElementById('retry-countdown');
+      if (countdownEl) countdownEl.remove();
+      setLoading(false);
+      const input = document.getElementById('msg-input');
+      input.focus();
+      addMessage('Pronto! ✅ Já pode enviar sua mensagem.', false);
+    }
+  }, 1000);
+}
+
+// ── SEND ──────────────────────────────────────────────────────────────
+async function sendMsg() {
+  if (isWaiting) return;
+  const input = document.getElementById('msg-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addMessage(text, true);
+  setLoading(true);
+  showTyping();
+  await callProxy(text);
+  removeTyping();
+  setLoading(false);
+  input.focus();
+}
+
+// ── EVENT LISTENERS (sem nenhum inline no HTML) ───────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('greetingTime').textContent = getTime();
+
+  // Botão enviar
+  document.getElementById('sendBtn').addEventListener('click', sendMsg);
+
+  // Enter no input
+  document.getElementById('msg-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendMsg();
+  });
+
+  // Chips de atalho
+  document.getElementById('chipsBar').addEventListener('click', function(e) {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    // Remove o emoji do início (ex: "🦴 Ração premium" → "Ração premium")
+    const text = chip.textContent.replace(/^\S+\s/, '').trim();
+    document.getElementById('msg-input').value = text;
+    sendMsg();
+  });
+});
+</script>
+</body>
+</html>
